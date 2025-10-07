@@ -1,0 +1,147 @@
+<!--
+  @file        accountContactsTable.html
+  @description Template LWC para listar Contactos relacionados con una Cuenta.
+               Incluye: cabecera con icono y acciones, buscador, tabla con ordenación,
+               estado vacío y paginación en el pie. Maquetado con SLDS dentro de lightning-card.
+  @author      @MarioECF
+-->
+
+<template>
+  <lightning-card>
+    <!--
+      HEADER (slot="title")
+      - Componente SLDS "media object" para alinear icono + título.
+      - Icono estándar "people" para reforzar el contexto de contactos.
+      - Título truncable con tooltip para accesibilidad si se recorta visualmente.
+    -->
+    <div slot="title" class="slds-media slds-media_center slds-p-left_small">
+      <div class="slds-media__figure">
+        <lightning-icon icon-name="standard:people" size="medium" alternative-text="Contactos"></lightning-icon>
+      </div>
+      <div class="slds-media__body slds-m-left_small">
+        <h2 class="slds-text-heading_small slds-truncate" title="Contactos Relacionados">
+          Contactos Relacionados
+        </h2>
+      </div>
+    </div>
+
+    <!--
+      HEADER ACTIONS (slot="actions")
+      - Botón de acción primaria “Actualizar”.
+      - Lanza una recarga imperativa de datos manteniendo los filtros actuales.
+      - No depende de estados visuales de loading (requisito del diseño actual).
+    -->
+    <div slot="actions" class="slds-grid slds-grid_vertical-align-center">
+      <lightning-button
+        label="Actualizar"
+        title="Recargar contactos"
+        icon-name="utility:refresh"
+        onclick={refreshNow}>
+      </lightning-button>
+    </div>
+
+    <!--
+      BODY
+      - Contenedor principal con padding SLDS.
+      - Fila superior: busqueda + info de paginación.
+    -->
+    <div class="slds-card__body slds-p-around_small">
+      <!--
+        SEARCH
+        - <lightning-input type="search"> para filtrar por nombre.
+        - variant="label-hidden" + aria-label: mantiene accesibilidad sin mostrar etiqueta visual.
+        - onChange delega al controlador que reejecuta la consulta en Apex.
+      -->
+      <div class="slds-grid slds-wrap slds-m-bottom_small slds-gutters_small">
+        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+          <lightning-input
+            type="search"
+            value={searchKey}
+            onchange={handleSearchChange}
+            variant="label-hidden"
+            placeholder="Buscar por nombre"
+            aria-label="Buscar contactos por nombre">
+          </lightning-input>
+        </div>
+
+        <!--
+          PAGINATION INFO (lado derecho)
+          - Texto compacto con la posición actual (Página X de Y).
+          - No interactivo; puramente informativo.
+        -->
+        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-text-align_right">
+          <span class="slds-text-body_small slds-text-color_weak">
+            Página {pageNumber} de {totalPages}
+          </span>
+        </div>
+      </div>
+
+      <!--
+        DATA TABLE
+        - Envolvemos en contenedor scrollable para limitar altura máxima sin desbordar la página.
+        - lightning-datatable:
+          * key-field obligatorio (Id).
+          * columns definidas en .js (Nombre, Cargo, Correo).
+          * onsort permite ordenación por columna, con estado controlado (sorted-by / sorted-direction).
+          * hide-checkbox-column: sólo lectura, sin selección masiva.
+      -->
+      <template if:true={hasData}>
+        <!-- Spinner simple mientras carga -->
+        <template if:true={isLoading}>
+          <lightning-spinner alternative-text="Cargando" size="small"></lightning-spinner>
+        </template>
+        <div class="slds-scrollable_y" style="max-height: 480px;">
+          <lightning-datatable
+            key-field="Id"
+            data={contacts}
+            columns={columns}
+            onsort={handleSort}
+            sorted-by={sortBy}
+            sorted-direction={sortDirection}
+            hide-checkbox-column>
+          </lightning-datatable>
+        </div>
+      </template>
+
+      <!--
+        EMPTY STATE
+        - Mensaje de estado vacío con icono utility “search”.
+        - Texto claro y tono neutro.
+      -->
+      <template if:false={hasData}>
+        <div class="slds-p-around_large slds-text-align_center slds-text-color_weak">
+          <lightning-icon icon-name="utility:search" size="small" alternative-text="Sin contactos"></lightning-icon>
+          <p class="slds-m-top_small">No hay contactos relacionados</p>
+        </div>
+      </template>
+    </div>
+
+    <!--
+      FOOTER (slot="footer")
+      - Controles de paginación en el pie de la tarjeta.
+      - Botones “Anterior” / “Siguiente” deshabilitados cuando corresponda (primer/última página).
+      - Mantiene consistencia visual con texto de página actual a la izquierda.
+    -->
+    <div slot="footer" class="slds-grid slds-grid_align-spread slds-p-horizontal_small slds-p-vertical_x-small">
+      <div class="slds-text-body_small slds-text-color_weak">
+        Página {pageNumber} de {totalPages}
+      </div>
+      <div>
+        <lightning-button
+          label="Anterior"
+          title="Página anterior"
+          onclick={prevPage}
+          disabled={isPrevDisabled}>
+        </lightning-button>
+
+        <lightning-button
+          class="slds-m-left_x-small"
+          label="Siguiente"
+          title="Página siguiente"
+          onclick={nextPage}
+          disabled={isNextDisabled}>
+        </lightning-button>
+      </div>
+    </div>
+  </lightning-card>
+</template>

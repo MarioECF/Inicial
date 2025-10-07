@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+    <testsuite name="force.apex" timestamp="2025-10-01T07:48:35.000Z" hostname="https://curious-unicorn-1kmk4g-dev-ed.trailblaze.my.salesforce.com" tests="2" failures="1"  errors="0"  time="0.09">
+        <properties>
+            <property name="outcome" value="Failed"/>
+            <property name="testsRan" value="2"/>
+            <property name="passing" value="1"/>
+            <property name="failing" value="1"/>
+            <property name="skipped" value="0"/>
+            <property name="passRate" value="50%"/>
+            <property name="failRate" value="50%"/>
+            <property name="testStartTime" value="Wed Oct 01 2025 9:48:35"/>
+            <property name="testSetupTimeInMs" value="0"/>
+            <property name="testExecutionTime" value="0.09 s"/>
+            <property name="testTotalTime" value="0.09 s"/>
+            <property name="commandTime" value="0.12 s"/>
+            <property name="hostname" value="https://curious-unicorn-1kmk4g-dev-ed.trailblaze.my.salesforce.com"/>
+            <property name="orgId" value="00DWU00000TW2vd2AD"/>
+            <property name="username" value="mariocolombo2005@curious-unicorn-1kmk4g.com"/>
+            <property name="testRunId" value="707WU00000e6BJx"/>
+            <property name="userId" value="005WU00000ujsDlYAI"/>
+        </properties>
+        <testcase name="crear_sin_obligatorios_devuelve_400" classname="CaseRestControllerTest" time="0.04">
+        </testcase>
+        <testcase name="flujo_exitos_y_404" classname="CaseRestControllerTest" time="0.04">
+            <failure message="System.AssertException: Assertion Failed: POST debe devolver 201 Created: Expected: 201, Actual: 500"><![CDATA[Class.CaseRestControllerTest.flujo_exitos_y_404: line 50, column 1]]></failure>
+        </testcase>
+    </testsuite>
+</testsuites>

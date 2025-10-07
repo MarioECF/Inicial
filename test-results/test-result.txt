@@ -1,0 +1,22 @@
+=== Test Results
+TEST NAME                               OUTCOME  MESSAGE  RUNTIME (MS)
+──────────────────────────────────────  ───────  ───────  ────────────
+CaseRestControllerTest.pruebaFlujoCRUD  Pass              530         
+
+
+
+
+=== Test Summary
+NAME                 VALUE                                      
+───────────────────  ───────────────────────────────────────────
+Outcome              Passed                                     
+Tests Ran            1                                          
+Pass Rate            100%                                       
+Fail Rate            0%                                         
+Skip Rate            0%                                         
+Test Run Id          707WU00000eDGLc                            
+Test Setup Time      0 ms                                       
+Test Execution Time  530 ms                                     
+Test Total Time      530 ms                                     
+Org Id               00DWU00000TW2vd2AD                         
+Username             mariocolombo2005@curious-unicorn-1kmk4g.com
