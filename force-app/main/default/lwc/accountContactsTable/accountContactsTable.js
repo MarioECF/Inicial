@@ -39,7 +39,7 @@ export default class AccountContactsTable extends LightningElement {
 
   /**
    * Flag **interno** (no reactivo) que evita acciones concurrentes (doble clic)
-   * sin afectar la UI (no deshabilita botones ni muestra spinners).
+   * sin afectar la UI .
    * - Ventaja: no “parpadea” visualmente.
    * - Inconveniente: el usuario no ve feedback de carga (diseño intencional).
    */
@@ -70,8 +70,8 @@ export default class AccountContactsTable extends LightningElement {
    */
   isLoading = false;
   async loadData() {
-    if (this.busy) return;
-    this.busy = true;
+   
+    
     this.isLoading = true;
     try {
       const res = await getContactsPaginated({
@@ -83,9 +83,9 @@ export default class AccountContactsTable extends LightningElement {
         sortDirection:  this.sortDirection
       });
 
-      this.contacts     = res?.contacts ?? [];
-      this.totalRecords = res?.totalRecords ?? 0;
-      this.totalPages   = res?.totalPages ?? 1;
+      this.contacts     = res?.contacts ?? [];  // Mantiene la referencia original.
+      this.totalRecords = res?.totalRecords ?? 0; // Evita null/undefined.
+      this.totalPages   = res?.totalPages ?? 1; // Evita null/undefined.
 
     } catch (e) {
       
@@ -95,7 +95,7 @@ export default class AccountContactsTable extends LightningElement {
       this.totalRecords = 0;
       this.totalPages   = 1;
     } finally {
-      this.busy = false;
+      
       this.isLoading = false;
     }
   }
@@ -106,9 +106,9 @@ export default class AccountContactsTable extends LightningElement {
    * - Muestra toast de éxito o error.
    * - Mantiene el mismo patrón de `busy` para evitar spam de clics.
    */
-  async refreshNow() {
-    if (this.busy) return;
-    this.busy = true;
+  async refreshNow() { //Recilar is loading this.tal
+    
+    
     this.pageNumber = 1; // Resetea a página 1 al refrescar.
     this.isLoading = true;
     try {
@@ -121,9 +121,9 @@ export default class AccountContactsTable extends LightningElement {
         sortDirection:  this.sortDirection
       });
 
-      this.contacts     = res?.contacts ?? [];
-      this.totalRecords = res?.totalRecords ?? 0;
-      this.totalPages   = res?.totalPages ?? 1;
+      this.contacts     = res?.contacts ?? []; // Mantiene la referencia original.
+      this.totalRecords = res?.totalRecords ?? 0; // Evita null/undefined.
+      this.totalPages   = res?.totalPages ?? 1; // Evita null/undefined.
 
       this.dispatchEvent(new ShowToastEvent({
         title:   'Actualizado',
@@ -139,13 +139,13 @@ export default class AccountContactsTable extends LightningElement {
         variant: 'error'
       }));
     } finally {
-      this.busy = false;
+      
       this.isLoading = false;
     }
   }
 
   /* =========================
-   *   Getters de la plantilla
+   *   Getters de la plantilla //podemos volver a usarlos en mi Js. Siempre arriba Variables y luego sets y gets por orden
    * ========================= */
 
   /** Indica si hay filas para renderizar en la tabla. */
@@ -173,7 +173,7 @@ export default class AccountContactsTable extends LightningElement {
    * - Llama a `loadData()` para traer la página previa desde Apex.
    */
   prevPage = () => {
-    if (this.isPrevDisabled || this.busy) return;
+     
     this.pageNumber -= 1;
     this.loadData();
   };
@@ -184,7 +184,7 @@ export default class AccountContactsTable extends LightningElement {
    * - Llama a `loadData()` para traer la página siguiente desde Apex.
    */
   nextPage = () => {
-    if (this.isNextDisabled || this.busy) return;
+    
     this.pageNumber += 1;
     this.loadData();
   };
@@ -196,11 +196,11 @@ export default class AccountContactsTable extends LightningElement {
    * - Evita reentradas si `busy` es true.
    */
   handleSort(event) {
-    if (this.busy) return;
+   
 
     const { fieldName, sortDirection } = event.detail;
     this.sortBy        = fieldName;
-    this.sortDirection = (sortDirection || 'asc').toUpperCase();
+    this.sortDirection = (sortDirection || 'asc').toUpperCase(); 
     this.pageNumber    = 1;
 
     this.loadData();
@@ -213,10 +213,10 @@ export default class AccountContactsTable extends LightningElement {
    * - Reconsulta a Apex con el nuevo filtro.
    */
   handleSearchChange(event) {
-    if (this.busy) return;
+    
 
-    this.searchKey   = (event.target.value || '').trim();
-    this.pageNumber  = 1;
+    this.searchKey   = (event.target.value || '').trim();  
+    this.pageNumber  = 1; // Resetea a página 1 al cambiar filtro.
 
     this.loadData();
   }

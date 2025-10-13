@@ -106,7 +106,7 @@ public with sharing class ContactPaginationController {
         }
 
         // 4) Consulta de la página actual (traer solo campos necesarios para la UI)
-        List<Contact> rows = Database.query(
+        List<Contact> rows = Database.query( //Un String final , siempre meter todo el codigo en un try catch 
             'SELECT Id, Name, Title, Email ' +
             'FROM Contact ' + whereClause +
             ' ORDER BY ' + orderField + ' ' + dir +
