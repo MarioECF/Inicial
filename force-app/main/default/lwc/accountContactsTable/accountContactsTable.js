@@ -88,8 +88,8 @@ export default class AccountContactsTable extends LightningElement {
       this.totalPages   = res?.totalPages ?? 1;
 
     } catch (e) {
-      // Log mínimo; en un proyecto real podrías registrar en un logger centralizado.
-      // eslint-disable-next-line no-console
+      
+    
       console.error(e);
       this.contacts     = [];
       this.totalRecords = 0;
