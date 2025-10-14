@@ -106,13 +106,13 @@ public with sharing class ContactPaginationController {
         }
 
         // 4) Consulta de la página actual (traer solo campos necesarios para la UI)
+        List<Contact> rows;
         try {
-             List<Contact> rows = Database.query( //Un String final , siempre meter todo el codigo en un try catch 
-            'SELECT Id, Name, Title, Email ' +
-            'FROM Contact ' + whereClause +
-            ' ORDER BY ' + orderField + ' ' + dir +
-            ' LIMIT :size OFFSET :offsetRows'
-        );
+            String orderByClause = ' ORDER BY ' + orderField + ' ' + dir;
+            string soql= 'SELECT Id, Name, Title, Email FROM Contact ' + whereClause + orderByClause + ' LIMIT :size OFFSET :offsetRows';
+             rows = Database.query(soql);
+             System.debug(loggingLevel.FINE, 'ContactPagintionController.getContactsPaginated: ' + soql);
+
         } catch (Exception e) {
             // Registra detalles técnicos para admins/desarrolladores
             System.debug(LoggingLevel.ERROR, 'Error consultando contactos paginados: ' + e.getMessage() + ' | Stack: ' + e.getStackTraceString());
