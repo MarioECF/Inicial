@@ -76,6 +76,10 @@
         </div>
       </div>
 
+      <template if:true={isLoading}>
+        <lightning-spinner alternative-text="Cargando" size="small"></lightning-spinner>
+      </template>
+
       <!--
         DATA TABLE
         - Envolvemos en contenedor scrollable para limitar altura máxima sin desbordar la página.
@@ -86,10 +90,6 @@
           * hide-checkbox-column: sólo lectura, sin selección masiva.
       -->
       <template if:true={hasData}>
-        <!-- Spinner simple mientras carga -->
-        <template if:true={isLoading}>
-          <lightning-spinner alternative-text="Cargando" size="small"></lightning-spinner>
-        </template>
         <div class="slds-scrollable_y" style="max-height: 480px;">
           <lightning-datatable
             key-field="Id"
@@ -108,7 +108,7 @@
         - Mensaje de estado vacío con icono utility “search”.
         - Texto claro y tono neutro.
       -->
-      <template if:false={hasData}>
+      <template if:true={showEmptyState}>
         <div class="slds-p-around_large slds-text-align_center slds-text-color_weak">
           <lightning-icon icon-name="utility:search" size="small" alternative-text="Sin contactos"></lightning-icon>
           <p class="slds-m-top_small">No hay contactos relacionados</p>

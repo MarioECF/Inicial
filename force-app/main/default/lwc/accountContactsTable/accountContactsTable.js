@@ -1,223 +1,195 @@
 /**
  * @file        accountContactsTable.js
- * @description LWC para listar Contactos relacionados con una Cuenta con búsqueda,
- *              ordenación y paginación (lógica en Apex). Incluye botón de actualización
- *              y control interno antirebote para evitar clics duplicados.
- * @author      @MarioECF
- * @see         ContactPaginationController.getContactsPaginated
+ * @description LWC para listar contactos relacionados con una cuenta aplicando
+ *              filtrado, orden y paginacion apoyados en Apex.
  */
 
-import { LightningElement,api } from 'lwc';
+import { LightningElement, api } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getContactsPaginated from '@salesforce/apex/ContactPaginationController.getContactsPaginated';
 
 export default class AccountContactsTable extends LightningElement {
-  /**
-   * Id del registro de Account. Lightning lo inyecta automáticamente cuando
-   * el componente se coloca en una Record Page de Account.
-   */
-   @api recordId;
+  /** Id del registro de Account inyectado por la plataforma. */
+  @api recordId;
 
   /**
-   * Datos mostrados en la tabla.
-   * la referencia; se mantiene por explicitud.
+   * Datos que renderiza la tabla. Se reasignan en bloque para facilitar
+   * los resets de estado.
    */
-   contacts = []; 
+  contacts = [];
 
-  /** Totales devueltos por Apex para construir UI (paginación). */
+  /** Totales utilizados para la UI de paginacion. */
   totalRecords = 0;
-  totalPages = 0;
+  totalPages = 1;
 
-  /** Estado de paginación cliente → se envía a Apex en cada llamada. */
+  /** Estado de paginacion que viaja a Apex. */
   pageNumber = 1;
   pageSize = 15;
 
-  /** Estado de filtro/orden → se envía a Apex. */
+  /** Estado de filtro y orden que viaja a Apex. */
   searchKey = '';
   sortBy = 'Name';
   sortDirection = 'ASC';
 
   /**
-   * Flag **interno** (no reactivo) que evita acciones concurrentes (doble clic)
-   * sin afectar la UI .
-   * - Ventaja: no “parpadea” visualmente.
-   * - Inconveniente: el usuario no ve feedback de carga (diseño intencional).
+   * Identificador incremental para descartar respuestas que lleguen fuera
+   * de orden cuando el usuario lanza acciones en cadena.
    */
-  busy = false;
+  lastRequestId = 0;
 
-  /**
-   * Definición de columnas del lightning-datatable.
-   *  Nombre, Cargo, Correo.
-   */
+  /** Configuracion de columnas del lightning-datatable. */
   columns = [
     { label: 'Nombre', fieldName: 'Name', sortable: true },
-    { label: 'Cargo',  fieldName: 'Title', sortable: true },
+    { label: 'Cargo', fieldName: 'Title', sortable: true },
     { label: 'Correo', fieldName: 'Email', type: 'email', sortable: true }
   ];
 
-  /**
-   * Ciclo de vida: al cargar el componente se realiza la primera obtención de datos.
-   */
-  connectedCallback() {
-    this.loadData();
-  }
-
-  /**
-   * Llama a Apex para traer la página actual de contactos según el estado local.
-   * Implementa un guard-clause con `busy` para evitar llamadas simultáneas.
-   * - Actualiza `contacts`, `totalRecords` y `totalPages`.
-   * - En caso de error, deja el estado en valores “seguros”.
-   */
+  /** Flag reactivo para mostrar el spinner. */
   isLoading = false;
-  async loadData() {
-   
-    
-    this.isLoading = true;
-    try {
-      const res = await getContactsPaginated({
-        accountId:      this.recordId,
-        pageSize:       this.pageSize,
-        pageNumber:     this.pageNumber,
-        searchKey:      this.searchKey,
-        sortBy:         this.sortBy,
-        sortDirection:  this.sortDirection
-      });
 
-      this.contacts     = res?.contacts ?? [];  // Mantiene la referencia original.
-      this.totalRecords = res?.totalRecords ?? 0; // Evita null/undefined.
-      this.totalPages   = res?.totalPages ?? 1; // Evita null/undefined.
-
-    } catch (e) {
-      
-    
-      console.error(e);
-      this.contacts     = [];
-      this.totalRecords = 0;
-      this.totalPages   = 1;
-    } finally {
-      
-      this.isLoading = false;
-    }
+  /** Primera carga de datos al conectar el componente. */
+  connectedCallback() {
+     this.loadData();
   }
 
   /**
-   * Acción de “Actualizar” en el card:
-   * - Repite la llamada a Apex con los filtros/estado actuales.
-   * - Muestra toast de éxito o error.
-   * - Mantiene el mismo patrón de `busy` para evitar spam de clics.
+   * Consulta Apex y sincroniza el estado local.
+   * - resetPage: fuerza pageNumber = 1 antes de consultar.
+   * - showToast: muestra feedback tras completar la accion.
    */
-  async refreshNow() { //Recilar is loading this.tal
-    
-    
-    this.pageNumber = 1; // Resetea a página 1 al refrescar.
+  async loadData({ resetPage = false, showToast = false } = {}) {
+    if (resetPage) {
+      this.pageNumber = 1;
+    }
+
+    const requestId = ++this.lastRequestId;
     this.isLoading = true;
+
     try {
-      const res = await getContactsPaginated({
-        accountId:      this.recordId,
-        pageSize:       this.pageSize,
-        pageNumber:     this.pageNumber,
-        searchKey:      this.searchKey,
-        sortBy:         this.sortBy,
-        sortDirection:  this.sortDirection
+      const response = await getContactsPaginated({
+        accountId: this.recordId,
+        pageSize: this.pageSize,
+        pageNumber: this.pageNumber,
+        searchKey: this.searchKey,
+        sortBy: this.sortBy,
+        sortDirection: this.sortDirection
       });
 
-      this.contacts     = res?.contacts ?? []; // Mantiene la referencia original.
-      this.totalRecords = res?.totalRecords ?? 0; // Evita null/undefined.
-      this.totalPages   = res?.totalPages ?? 1; // Evita null/undefined.
+      if (requestId !== this.lastRequestId) {
+        return;
+      }
 
-      this.dispatchEvent(new ShowToastEvent({
-        title:   'Actualizado',
-        message: 'Contactos recargados con los filtros actuales.',
-        variant: 'success'
-      }));
+      this.contacts = response?.contacts ?? [];
+      this.totalRecords = response?.totalRecords ?? 0;
+      const resolvedTotalPages = Math.max(response?.totalPages ?? 0, 1);
+      this.totalPages = resolvedTotalPages;
+      this.pageNumber = Math.min(Math.max(this.pageNumber, 1), resolvedTotalPages);
 
-    } catch (e) {
-      const message = e?.body?.message || e?.message || 'No se pudieron actualizar los contactos.';
-      this.dispatchEvent(new ShowToastEvent({
-        title:   'Error',
-        message,
-        variant: 'error'
-      }));
+      if (showToast) {
+        this.dispatchEvent(
+          new ShowToastEvent({
+            title: 'Actualizado',
+            message: 'Contactos recargados con los filtros actuales.',
+            variant: 'success'
+          })
+        );
+      }
+    } catch (error) {
+      if (requestId !== this.lastRequestId) {
+        return;
+      }
+
+      console.error(error);
+      this.contacts = [];
+      this.totalRecords = 0;
+      this.totalPages = 1;
+      this.pageNumber = 1;
+
+      if (showToast) {
+        const message = error?.body?.message || error?.message || 'No se pudieron actualizar los contactos.';
+        this.dispatchEvent(
+          new ShowToastEvent({
+            title: 'Error',
+            message,
+            variant: 'error'
+          })
+        );
+      }
     } finally {
-      
-      this.isLoading = false;
+      if (requestId === this.lastRequestId) {
+        this.isLoading = false;
+      }
     }
   }
 
-  /* =========================
-   *   Getters de la plantilla //podemos volver a usarlos en mi Js. Siempre arriba Variables y luego sets y gets por orden
-   * ========================= */
+  /** Handler del boton Actualizar. */
+  async refreshNow() {
+    await this.loadData({ resetPage: true, showToast: true });
+  }
 
   /** Indica si hay filas para renderizar en la tabla. */
   get hasData() {
     return Array.isArray(this.contacts) && this.contacts.length > 0;
   }
 
-  /** Deshabilita “Anterior” en la primera página. */
+  /** Controla la visibilidad del estado vacio. */
+  get showEmptyState() {
+    return !this.isLoading && !this.hasData;
+  }
+
+  /** Boton Anterior habilitado unicamente desde la pagina 2. */
   get isPrevDisabled() {
     return this.pageNumber <= 1;
   }
 
-  /** Deshabilita “Siguiente” en la última página. */
+  /** Boton Siguiente deshabilitado en la ultima pagina disponible. */
   get isNextDisabled() {
     return this.pageNumber >= this.totalPages;
   }
 
-  /* =========================
-   *     Acciones de UI
-   * ========================= */
-
-  /**
-   * Ir a la página anterior:
-   * - Respeta bordes (no baja de 1) y estado busy.
-   * - Llama a `loadData()` para traer la página previa desde Apex.
-   */
+  /** Ir a la pagina anterior y refrescar datos. */
   prevPage = () => {
-     
+    if (this.isPrevDisabled) {
+      return;
+    }
+
     this.pageNumber -= 1;
-    this.loadData();
+     this.loadData();
   };
 
-  /**
-   * Ir a la página siguiente:
-   * - Respeta bordes (no supera totalPages) y estado busy.
-   * - Llama a `loadData()` para traer la página siguiente desde Apex.
-   */
+  /** Ir a la pagina siguiente y refrescar datos. */
   nextPage = () => {
-    
+    if (this.isNextDisabled) {
+      return;
+    }
+
     this.pageNumber += 1;
-    this.loadData();
+     this.loadData();
   };
 
   /**
-   * Ordenación por columna:
-   * - Actualiza `sortBy` y `sortDirection` con lo que emite lightning-datatable.
-   * - Resetea a la página 1 para coherencia UX.
-   * - Evita reentradas si `busy` es true.
+   * Ordenacion por columna.
+   * Lightning-datatable emite direction en minusculas; se normaliza a mayusculas.
    */
   handleSort(event) {
-   
-
     const { fieldName, sortDirection } = event.detail;
-    this.sortBy        = fieldName;
-    this.sortDirection = (sortDirection || 'asc').toUpperCase(); 
-    this.pageNumber    = 1;
+    this.sortBy = fieldName;
+    this.sortDirection = (sortDirection || 'asc').toUpperCase();
+    this.pageNumber = 1;
 
-    this.loadData();
+     this.loadData();
   }
 
-  /**
-   * Búsqueda por nombre:
-   * - Actualiza `searchKey` y resetea a la página 1.
-   * - Evita reentradas si `busy` es true.
-   * - Reconsulta a Apex con el nuevo filtro.
-   */
+  /** Filtro por nombre con reset de pagina. */
   handleSearchChange(event) {
-    
+    const nextValue = (event.target.value || '').trim();
+    if (nextValue === this.searchKey) {
+      return;
+    }
 
-    this.searchKey   = (event.target.value || '').trim();  
-    this.pageNumber  = 1; // Resetea a página 1 al cambiar filtro.
+    this.searchKey = nextValue;
+    this.pageNumber = 1;
 
-    this.loadData();
+     this.loadData();
   }
 }

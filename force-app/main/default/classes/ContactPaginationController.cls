@@ -40,7 +40,7 @@ public with sharing class ContactPaginationController {
      *  - Usa LIMIT/OFFSET para paginar (adecuado para volúmenes moderados).
      *  - En datasets grandes, considerar keyset pagination.
      */
-    @AuraEnabled(cacheable=true)
+    @AuraEnabled
     public static PageResult getContactsPaginated(
         Id accountId,
         Integer pageSize,
