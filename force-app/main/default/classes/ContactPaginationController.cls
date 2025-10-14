@@ -106,12 +106,20 @@ public with sharing class ContactPaginationController {
         }
 
         // 4) Consulta de la página actual (traer solo campos necesarios para la UI)
-        List<Contact> rows = Database.query( //Un String final , siempre meter todo el codigo en un try catch 
+        try {
+             List<Contact> rows = Database.query( //Un String final , siempre meter todo el codigo en un try catch 
             'SELECT Id, Name, Title, Email ' +
             'FROM Contact ' + whereClause +
             ' ORDER BY ' + orderField + ' ' + dir +
             ' LIMIT :size OFFSET :offsetRows'
         );
+        } catch (Exception e) {
+            // Registra detalles técnicos para admins/desarrolladores
+            System.debug(LoggingLevel.ERROR, 'Error consultando contactos paginados: ' + e.getMessage() + ' | Stack: ' + e.getStackTraceString());
+            // Devuelve mensaje seguro al cliente
+            throw new AuraHandledException('Ha ocurrido un problema obteniendo los contactos. Inténtalo de nuevo más tarde.');
+        }
+       
 
         // Saneo FLS: elimina campos no accesibles (defensa adicional)
         rows = (List<Contact>) Security.stripInaccessible(AccessType.READABLE, rows).getRecords();
